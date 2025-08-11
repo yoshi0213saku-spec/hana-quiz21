@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>花の知識テスト</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .content-wrapper {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .quiz-card {
+            position: relative; /* 子要素の絶対配置のため */
+            width: 100%;
+            max-width: 42rem;
+            background-color: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            padding: 2rem;
+            padding-bottom: 4rem; /* 監修者名スペース確保 */
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .correct {
+            background-color: #22c55e !important; /* green-500 */
+            color: white !important;
+            border-color: #16a34a !important; /* green-600 */
+        }
+        .incorrect {
+            background-color: #ef4444 !important; /* red-500 */
+            color: white !important;
+            border-color: #dc2626 !important; /* red-600 */
+        }
+        .btn-primary {
+            background-color: #3b82f6; /* blue-500 */
+            color: white;
+            font-weight: bold;
+            padding: 0.75rem 2rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: all 0.2s ease-in-out;
+        }
+        .btn-primary:hover {
+            background-color: #2563eb; /* blue-600 */
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background-color: #6b7280; /* gray-500 */
+        }
+        .btn-secondary:hover {
+            background-color: #4b5563; /* gray-600 */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <div class="content-wrapper">
+            <div class="quiz-card">
+
+                <!-- スタート画面 -->
+                <div id="start-container" class="text-center">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-800 mb-4">花の知識テスト</h1>
+                    <p class="text-gray-600 mb-8 max-w-md mx-auto">身近な花から少し珍しい花まで、あなたの知識を試してみませんか？クイズは5問1セットです。気軽に挑戦してみてください！</p>
+                    <button id="start-btn" class="btn-primary text-lg">クイズ開始</button>
+                </div>
+
+                <!-- クイズ画面 -->
+                <div id="quiz-container" class="hidden">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-gray-800">問題</h2>
+                        <div id="progress" class="text-sm font-semibold text-gray-600 bg-gray-200 px-3 py-1 rounded-full"></div>
+                    </div>
+                    <div id="question-area" class="mb-6">
+                        <p id="question-text" class="text-lg text-gray-700 leading-relaxed"></p>
+                    </div>
+                    <div id="options-container" class="grid grid-cols-1 gap-4"></div>
+                    <div id="result-area" class="mt-6 hidden">
+                        <div id="result-feedback" class="text-xl font-bold mb-2"></div>
+                        <p id="explanation-text" class="text-gray-600 bg-gray-50 p-4 rounded-lg border border-gray-200"></p>
+                    </div>
+                    <div class="mt-8 text-center">
+                        <button id="next-btn" class="btn-primary hidden">次へ</button>
+                    </div>
+                </div>
+
+                <!-- ラウンド終了画面 -->
+                <div id="round-complete-container" class="text-center hidden">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-4">ラウンド終了！</h2>
+                    <p id="round-score-text" class="text-2xl text-gray-700 mb-6"></p>
+                    <p id="remaining-questions-text" class="text-gray-600 mb-8"></p>
+                    <div class="flex justify-center gap-4">
+                        <button id="continue-btn" class="btn-primary">次の5問に挑戦</button>
+                        <button id="quit-btn" class="btn-primary btn-secondary">終了する</button>
+                    </div>
+                </div>
+                
+                <!-- 最終結果画面 -->
+                <div id="final-result-container" class="text-center hidden">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-4">お疲れ様でした！</h2>
+                    <p id="total-score-text" class="text-2xl text-gray-700 mb-8"></p>
+                    <div class="flex justify-center gap-4">
+                        <button id="restart-btn" class="btn-primary">もう一度挑戦する</button>
+                        <button id="end-quiz-btn" class="btn-primary btn-secondary">終了する</button>
+                    </div>
+                </div>
+                
+                <!-- 監修者名 -->
+                <p class="absolute bottom-6 right-8 text-sm text-gray-500">監修　中島義健</p>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const originalQuizData = [
+            { question: "バラの開花が最も華やかになる時期と、その時期のバラの特徴として正しいものはどれですか？", options: ["秋（10月～11月）で、花の色が濃く鮮やかになり、香りも豊かになります。", "夏（7月～8月）で、暑さに強く丈夫な花を咲かせます。", "春（5月～6月）で、花数が多く株全体が花で覆われるように豪華に咲き誇ります。", "冬（12月～1月）で、寒さの中で深みのある美しい花を咲かせます。"], answer: 2, explanation: "正解は3。春（5月～6月）はバラの「一番花」が咲く最も華やかな時期です。この時期のバラは花数が非常に多く、株全体が花で覆われるように豪華に咲き誇ります。" },
+            { question: "ヒマワリの最大の特徴として、若い時期に見られる行動は何ですか？", options: ["夜になると花を閉じ、朝に再び開く性質がある。", "成長すると西の方向を向いたままになる。", "若い時期に太陽の方向を追うように花の向きが変わる。", "大きな花が一つに見えても、実はたくさんの花が集まってできている。"], answer: 2, explanation: "正解は3。若いヒマワリは、太陽の光を効率よく浴びるために、太陽の方向を追って向きを変える「光周性」という性質を持っています。成長すると東を向いて止まります。" },
+            { question: "サルビアは花びらが落ちた後も長期間楽しめますが、それはなぜですか？", options: ["次から次へと新しい花が咲き続けるため。", "花びらが落ちた後も色のついた萼（がく）が残るため。", "乾燥に非常に強く、花が枯れにくい性質を持つため。", "一つの花が非常に長く咲く「百日草」のような性質を持つため。"], answer: 1, explanation: "正解は2。サルビアは花びらが散った後も、花を包んでいた色のついた萼（がく）が残ります。この萼が花のように見えるため、長期間にわたって彩りを楽しむことができます。" },
+            { question: "「つる植物の女王」とも称され、花びらに見える部分が実は萼が大きく発達したものとされている花は何ですか？", options: ["ムスカリ", "クレマチス", "パンジー", "チューリップ"], answer: 1, explanation: "正解は2。クレマチスは「つる植物の女王」と呼ばれ、その美しく大きな花びらに見える部分は、実は花びらではなく、萼（がく）が大きく発達したものです。" },
+            { question: "パンジーとビオラは似ていますが、ビオラのパンジーとの比較における最大の特徴は何ですか？", options: ["花の中心部に「ブロッチ」と呼ばれる黒い模様が入る。", "寒さに弱く、夏の庭を彩る代表的な花である。", "花の形がカップ型やユリ型など多様である。", "パンジーによく似ているが、花が小ぶりで、その分たくさんの花を株いっぱいに咲かせる。"], answer: 3, explanation: "正解は4。ビオラはパンジーと比べて花が小ぶりですが、その分、株を覆うほどたくさんの花を咲かせます。この多花性がビオラの大きな魅力です。" },
+            { question: "マリーゴールドがコンパニオンプランツとして人気があるのは、どのような効果があるからですか？", options: ["茎が丈夫で、他の植物の支えになるため。", "花に特有の香りがあり、根に集まる害虫を遠ざける効果があるため。", "鮮やかな黄色やオレンジ色の花が、庭を明るく彩るため。", "非常に丈夫で育てやすく、他の植物の成長を助けるため。"], answer: 1, explanation: "正解は2。マリーゴールドの根には、土の中の害虫（特にネコブセンチュウ）を遠ざける成分が含まれています。このため、他の植物と一緒に植えるコンパニオンプランツとして非常に人気があります。" },
+            { question: "アジサイの花びらに見える部分は「萼（がく）」ですが、この花が持つユニークな特徴として、土の性質によって何が変化しますか？", options: ["花の形が一重咲きや八重咲きに変化する。", "花の大きさが変化する。", "土の酸度によって、花の色が青、紫、ピンク色に変化する。", "花の香りが変化する。"], answer: 2, explanation: "正解は3。アジサイの色は土の酸度（pH）によって変化します。土が酸性だと青色に、アルカリ性だとピンク色に、中性だと紫色になりやすい性質を持っています。" },
+            { question: "冬の室内を彩る鉢花として人気のシクラメンは、どのような独特の花姿をしていますか？", options: ["穂のようにたくさんの小さな花が密集して咲く。", "まっすぐに伸びた茎の先に、太陽のような形の花を咲かせる。", "花茎が伸びた先に、反り返るように上向きに咲く、蝶が舞うような独特な花姿。", "ハート形の美しい葉が、鑑賞の中心となる。"], answer: 2, explanation: "正解は3。シクラメンは、すらりと伸びた花茎の先に、花びらが反り返るように上向きに咲きます。その姿がまるで蝶が舞っているように見えることから、非常に人気があります。" },
+            { question: "タチアオイには「てっぺんまで咲ききると梅雨が明ける」という言い伝えがありますが、この植物の開花の特徴は何ですか？", options: ["下から順に花がしぼんでいき、てっぺんまでしぼむと梅雨が明ける。", "まっすぐに伸びた長い茎に沿って、下から順に花が咲き上がっていく。", "花は常に太陽の方向を追うように向きを変える。", "一度にすべての花が咲き、梅雨の間に一斉に散る。"], answer: 1, explanation: "正解は2。タチアオイは、梅雨の時期にまっすぐ伸びた茎の下の方から順番に花を咲かせ、てっぺんまで咲き上がる頃に梅雨が明けると言われています。" },
+            { question: "グラジオラスは切り花として人気がありますが、その花の咲き方や形状にはどのような特徴がありますか？", options: ["まっすぐに伸びた太い茎に、穂のようにたくさんのラッパ状の花が下から順番に咲いていく。", "茎の先に小さな花が密集し、手まりのように丸く咲く。", "垂れ下がった3枚の花びらと、直立した3枚の花びらからなる独特な花姿。", "花茎が伸びた先に、反り返るように上向きに咲く蝶のような花姿。"], answer: 0, explanation: "正解は1。グラジオラスは、まっすぐに伸びた花穂に、ラッパのような形の花が連なって咲きます。下から順番に咲き進むため、切り花にしても長く楽しめます。" },
+            { question: "日本でよく知られているアヤメ、カキツバタ、ハナショウブは「アイリス」の一種ですが、アヤメの花びらの付け根にはどのような模様がありますか？", options: ["赤と白の縞模様。", "青と緑の斑点模様。", "黄色と紫色の網目模様。", "ピンク色のフリル模様。"], answer: 2, explanation: "正解は3。アヤメの花びらの付け根には、黄色と紫色の網目模様があるのが特徴です。これがカキツバタやハナショウブと見分けるポイントの一つになります。" },
+            { question: "「ハーブの女王」とも呼ばれ、スーッとした爽やかな香りが特徴的な花は何ですか？また、その香りがもたらす効果は何ですか？", options: ["バラで、優雅な香りが心を落ち着かせる。", "クチナシで、非常に甘く強い香りが部屋に広がる。", "ラベンダーで、心を落ち着かせるリラックス効果がある。", "ヒヤシンスで、強い甘い香りが春の訪れを感じさせる。"], answer: 2, explanation: "正解は3。ラベンダーは「ハーブの女王」として知られ、その爽やかな香りには心を落ち着かせ、リラックスさせる効果があると言われています。" },
+            { question: "「日々草」と書いて「ニチニチソウ」と読む花は、その名前の通り、どのような開花特性を持っていますか？", options: ["次から次へと毎日新しい花を咲かせ続ける。", "一つの花が100日間咲き続けるかのように長く楽しめる。", "真夏の強い日差しを浴びると、花の色が日々変化する。", "早朝に花が咲き、昼頃にはしぼんでしまう一日花である。"], answer: 0, explanation: "正解は1。ニチニチソウ（日々草）は、その名の通り、初夏から秋まで、次から次へと毎日新しい花を咲かせ続けるのが特徴です。" },
+            { question: "ギボウシは花も咲かせますが、鑑賞の中心となるのは花よりも何ですか？その特徴を具体的に述べてください。", options: ["多彩な葉が鑑賞の中心で、緑色、黄緑色、青みがかった緑色や、白い斑（ふ）が入るものなど葉の色や形が豊富である。", "すっと伸びた花茎の先に、赤いユリのような涼しげな花を咲かせる。", "冬でも緑を保つ常緑性で、厚手で光沢のある葉が特徴である。", "若芽が「ウルイ」と呼ばれ、食用となること。"], answer: 0, explanation: "正解は1。ギボウシの最大の魅力は、その多彩な葉です。緑色だけでなく、黄緑色や青みがかった色、白い斑が入るものなど、葉の色や形、大きさが非常に豊富で、日陰の庭を彩るのに重宝されます。" },
+            { question: "「母の日」の花として知られるカーネーションの花びらにはどのような特徴がありますか？", options: ["花びらの縁が細かくギザギザと切れ込んでいる。", "幾重にも重なるフリルのような花びら。", "小さな花が密集し、手まりのように丸く咲く。", "反り返るように上向きに咲く、蝶が舞うような花姿。"], answer: 1, explanation: "正解は2。カーネーションの多くは、幾重にも重なったフリルのような豪華な花びらが特徴です。この華やかさが「母の日」の贈り物として人気を集める理由の一つです。" },
+            { question: "アサガオは夏の風物詩として親しまれていますが、その花はどのように利用されることがありますか？", options: ["茎が丈夫なため、花壇の支柱として利用される。", "庭の地面を覆う「花のじゅうたん」として利用される。", "つるを伸ばして成長するため、窓辺や壁を覆う「緑のカーテン」として涼を作り出すのに利用される。", "熟した果実が、天然の着色料として利用される。"], answer: 2, explanation: "正解は3。アサガオはつるを長く伸ばす性質を活かして、窓辺や壁に這わせることで「緑のカーテン」を作ることができます。葉が日差しを遮り、夏を涼しく過ごすのに役立ちます。" },
+            { question: "「百日草」と書いて「ヒャクニチソウ」と読む花は、名前の通り、どのような開花特性を持っていますか？", options: ["一つの花が長く楽しめ、次々と新しい花を咲かせます（100日間咲き続けるかのように）。", "毎日異なる色の花を咲かせ、百日かけてすべての色を咲き分ける。", "一度に百輪の花が一斉に咲き誇る。", "百日経つと枯れてしまい、新しい株を植え直す必要がある。"], answer: 0, explanation: "正解は1。ヒャクニチソウ（百日草）は、一つの花の観賞期間が長く、さらに次々と新しい花を咲かせるため、まるで100日間咲き続けるかのように長く楽しめることからその名が付きました。" },
+            { question: "「大和撫子」という言葉の由来とも言われるカワラナデシコの花びらの最大の特徴は何ですか？", options: ["花びらの先が糸のように細かく、深く裂けていること。", "幾重にも重なるフリルのような花びら。", "花びらが放射状に広がる姿が「矢車」に似ていること。", "垂れ下がった3枚の花びらと、直立した3枚の花びらからなること。"], answer: 0, explanation: "正解は1。カワラナデシコの花びらは、先が糸のように細かく深く裂けているのが最大の特徴です。この繊細で可憐な姿が、日本女性の美しさをたたえる「大和撫子」の語源になったと言われています。" },
+            { question: "センニチコウの「千日も色が褪せない」という名前の由来となった特徴は何ですか？また、色づいている部分は何ですか？", options: ["花そのものが非常に硬く、千日以上枯れないため。色づいている部分は花びら。", "花の美しさが非常に長く続くことに由来し、色づいている部分は花びらではなく「苞（ほう）」と呼ばれる葉の一種。", "ドライフラワーにしても、千日以上色が褪せないため。色づいている部分は花びら。", "種子が非常に長期間保存でき、千日経っても発芽するため。色づいている部分は茎。"], answer: 1, explanation: "正解は2。センニチコウは、カサカサとした色のついた部分が長持ちすることから名付けられました。この色づいている部分は花びらではなく「苞（ほう）」という葉の一種で、ドライフラワーにしても色褪せにくいのが特徴です。" },
+            { question: "「ユリの女王」とも呼ばれ、結婚式のブーケなどにも使われるカサブランカの最大の特徴は何ですか？", options: ["純白で後方に反り返る巨大な花と、あたりに広がる甘く濃厚な香り。", "多様な花の色、形、大きさを持つ。", "厚手で光沢のある常緑性の葉を持つ。", "地面から顔を出すようにして、黄金色に輝くお椀のような形の花を咲かせる。"], answer: 0, explanation: "正解は1。カサブランカは「ユリの女王」の名にふさわしく、純白で豪華な大輪の花を咲かせます。花びらが優雅に反り返る姿と、あたりに漂う甘く濃厚な香りが最大の魅力です。" },
+            { question: "サボンソウ（シャボンソウ）の名前の由来となったユニークな性質は何ですか？", options: ["花が非常に繊細で、触れるとシャボン玉のように壊れてしまうため。", "花がシャボン玉のように丸い形をしているため。", "葉や根を水に浸して揉むと石鹸（シャボン）のように泡立つ性質を持つハーブだから。", "花から甘い香りがし、その香りがシャボン玉を連想させるため。"], answer: 2, explanation: "正解は3。サボンソウは、その葉や根に「サポニン」という成分を多く含んでいます。これを水に浸して揉むと、石鹸（シャボン）のように泡立つことからこの名前が付きました。" },
+            { question: "一般的なコスモス（秋桜）とキバナコスモスは似ていますが、葉の形でどのように見分けることができますか？", options: ["キバナコスモスの葉はコスモスよりも太く、表面に毛が生えている。", "キバナコスモスの葉はコスモスよりも小さく、丸い形をしている。", "キバナコスモスは葉の形がコスモスの糸のように細い葉とは異なり、幅が広くギザギザしている。", "キバナコスモスの葉はコスモスと全く同じ形で、葉での見分けはできない。"], answer: 2, explanation: "正解は3。一般的なコスモスの葉は糸のように細く繊細ですが、キバナコスモスの葉はそれよりも幅が広く、ギザギザした切れ込みがあります。葉の形を見ることで簡単に見分けることができます。" },
+            { question: "ダリアは非常に多様な花を持つことで知られていますが、特にいつの時期に一層色鮮やかで美しい花を咲かせますか？", options: ["春の暖かい時期。", "夏の強い日差しの下。", "気温が落ち着く秋。", "冬の寒い時期。"], answer: 2, explanation: "正解は3。ダリアは夏の暑さが和らぎ、気温が落ち着く秋になると、花の色が一層濃く鮮やかになり、最も美しい姿を見せてくれます。" },
+            { question: "「花木の王様」とも呼ばれるシャクナゲの葉にはどのような特徴があり、花のない時期も楽しめますか？", options: ["厚手で光沢のある常緑性の葉は一年中緑を保ち、花のない時期も楽しめる。", "紅葉が美しく、秋には葉の色が変化する。", "手のひらを広げたような形の葉が特徴で、花のない時期でも個性を放つ。", "細く切れ込んだ葉が繊細な印象を与える。"], answer: 0, explanation: "正解は1。シャクナゲは、厚手で光沢のある美しい葉を持つ常緑樹です。そのため、豪華な花が咲いていない時期でも、一年を通してその緑の葉を観賞して楽しむことができます。" },
+            { question: "キンギョソウ（金魚草）は、その名前の由来となった特徴と、花の側面をつまむと見られるユニークな動きは何ですか？", options: ["花の形が竜の頭に似ており、花の側面をつまむと、翼が開くように動く。", "花の形がフリルのついた尾びれを広げて泳ぐ金魚に見え、花の側面をつまむと口を開くように動く。", "花の色が金魚のように鮮やかで、花の側面をつまむと、尾ひれがひらひらと動くように見える。", "花が金魚鉢のように丸く、花の側面をつまむと、水面が波立つように揺れる。"], answer: 1, explanation: "正解は2。キンギョソウの花の形が、フリルがついた尾びれを広げて泳ぐ金魚に見えることから名付けられました。また、花の側面を指でつまむと、金魚が口をパクパクさせるように動くユニークな特徴があります。" },
+            { question: "「福」と「寿」というおめでたい漢字が使われている福寿草は、春を告げる花として知られていますが、この花には太陽の光と関連するどのような性質がありますか？", options: ["太陽の光が強いと花を閉じ、曇りの日や夜に花を開く。", "太陽の光の強さによって、花の色が変化する。", "太陽の光を好み、日が出ている間に花を開き、日が陰ったり夜になったりすると花を閉じる。", "太陽の光を浴びるほど、花の香りが強くなる。"], answer: 2, explanation: "正解は3。福寿草は太陽の光に敏感で、日が当たっている間だけ花を開きます。日が陰ったり、夜になったりすると花を閉じてしまう性質があります。これは、花の中の温度を保ち、受粉を助ける虫を効率よく招くためと言われています。" },
+            { question: "ホウセンカ（鳳仙花）が持つ、熟した果実に触れると起こるユニークな現象は何ですか？", options: ["熟した果実から甘い香りが広がる。", "熟した果実が、ゼリーのように柔らかくなる。", "熟した果実に触れると、中の種子が勢いよく弾け飛ぶ。", "熟した果実が、赤やピンク色の汁を出す。"], answer: 2, explanation: "正解は3。ホウセンカの熟した果実は、わずかな刺激に反応してパチンと弾け、中の種子を勢いよく周りに飛ばします。この性質から「touch-me-not（私に触らないで）」という英名もあります。" },
+            { question: "クロッカスは早春に咲く花ですが、晴れた日中と曇りの日や夜とで、花の状態はどのように変化しますか？", options: ["晴れた日中も曇りの日や夜も、常に花は開いたままである。", "晴れた日中に花を開き、曇りの日や夜には花を閉じる。", "晴れた日中に花を閉じ、曇りの日や夜に花を開く。", "気温によって花が開閉するが、日差しには関係ない。"], answer: 1, explanation: "正解は2。クロッカスは福寿草と同様に、太陽の光に反応して花を開閉します。晴れた日中に美しい花を開き、曇りの日や夜になると花を閉じてしまいます。" },
+            { question: "ハナトラノオ（花虎の尾）は、花を指で動かすと面白い性質を持つことから、英語では「Obedient Plant（従順な植物）」と呼ばれています。その「面白い性質」とは具体的に何ですか？", options: ["花を指で動かすと、花茎全体が揺れる。", "花を指で動かすと、花びらの色が変化する。", "花を指で動かすと、その位置で素直に止まる性質。", "花を指で動かすと、甘い香りを放つ。"], answer: 2, explanation: "正解は3。ハナトラノオの花は、指で好きな方向に動かすと、その位置で素直にピタッと止まります。この面白い性質から「従順な植物（Obedient Plant）」という英名が付けられました。" },
+            { question: "サザンカ（山茶花）とツバキ（椿）を見分けるポイントとして、花が終わる際の散り方にどのような違いがありますか？", options: ["サザンカは花が終わる際に花が変色するが、ツバキは変色しない。", "サザンカは花が終わる際に花ごと落ちるが、ツバキは花びらが一枚ずつ散る。", "サザンカは花が終わる際に花びらが一枚ずつはらりと散っていくのが最大の特徴で、花ごと落ちるツバキと見分けるポイントになる。", "サザンカは花が終わる際に実を結ぶが、ツバキは結ばない。"], answer: 2, explanation: "正解は3。サザンカとツバキの最も分かりやすい見分け方は、花の散り方です。サザんかは花びらが一枚ずつはらりと散りますが、ツバキは花が首からポトリと丸ごと落ちます。" }
+        ];
+
+        // DOM要素の取得
+        const startContainer = document.getElementById('start-container');
+        const quizContainer = document.getElementById('quiz-container');
+        const roundCompleteContainer = document.getElementById('round-complete-container');
+        const finalResultContainer = document.getElementById('final-result-container');
+        
+        const startBtn = document.getElementById('start-btn');
+        const progressEl = document.getElementById('progress');
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const resultArea = document.getElementById('result-area');
+        const resultFeedbackEl = document.getElementById('result-feedback');
+        const explanationTextEl = document.getElementById('explanation-text');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const roundScoreTextEl = document.getElementById('round-score-text');
+        const remainingQuestionsTextEl = document.getElementById('remaining-questions-text');
+        const continueBtn = document.getElementById('continue-btn');
+        const quitBtn = document.getElementById('quit-btn');
+
+        const totalScoreTextEl = document.getElementById('total-score-text');
+        const restartBtn = document.getElementById('restart-btn');
+        const endQuizBtn = document.getElementById('end-quiz-btn');
+
+        // 状態変数
+        const ROUND_SIZE = 5;
+        let shuffledQuizData = [];
+        let questionPointer = 0;
+        let totalScore = 0;
+        let roundQuestionCount = 0;
+        let roundScore = 0;
+
+        // 効果音の準備
+        const correctSound = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.005, decay: 0.1, sustain: 0.3, release: 1 }
+        }).toDestination();
+
+        const incorrectSound = new Tone.Synth({
+            oscillator: { type: 'square' },
+            envelope: { attack: 0.01, decay: 0.4, sustain: 0, release: 0.1 }
+        }).toDestination();
+
+        // 配列をシャッフルする関数 (Fisher-Yates shuffle)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // クイズ全体の初期化
+        function initQuiz() {
+            startContainer.classList.remove('hidden');
+            quizContainer.classList.add('hidden');
+            roundCompleteContainer.classList.add('hidden');
+            finalResultContainer.classList.add('hidden');
+        }
+
+        // クイズ開始処理
+        function startQuiz() {
+            shuffledQuizData = [...originalQuizData];
+            shuffleArray(shuffledQuizData);
+            questionPointer = 0;
+            totalScore = 0;
+
+            startContainer.classList.add('hidden');
+            startNewRound();
+        }
+
+        // 新しいラウンドを開始
+        function startNewRound() {
+            roundQuestionCount = 0;
+            roundScore = 0;
+            
+            roundCompleteContainer.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            showQuestion();
+        }
+
+        // 問題を表示
+        function showQuestion() {
+            resetState();
+            const currentQuestion = shuffledQuizData[questionPointer];
+            progressEl.innerText = `${roundQuestionCount + 1} / ${ROUND_SIZE}`;
+            questionTextEl.innerText = currentQuestion.question;
+
+            const options = currentQuestion.options.map((optionText, index) => ({
+                text: optionText,
+                correct: index === currentQuestion.answer
+            }));
+            shuffleArray(options);
+
+            options.forEach(option => {
+                const button = document.createElement('button');
+                button.innerText = option.text;
+                button.dataset.correct = option.correct;
+                button.classList.add('option-btn', 'w-full', 'text-left', 'p-4', 'border', 'border-gray-300', 'rounded-lg', 'bg-white', 'hover:bg-gray-50', 'text-gray-700', 'disabled:opacity-70', 'disabled:cursor-not-allowed');
+                button.addEventListener('click', selectAnswer);
+                optionsContainer.appendChild(button);
+            });
+        }
+        
+        // 表示状態をリセット
+        function resetState() {
+            nextBtn.classList.add('hidden');
+            resultArea.classList.add('hidden');
+            while (optionsContainer.firstChild) {
+                optionsContainer.removeChild(optionsContainer.firstChild);
+            }
+        }
+
+        // 回答選択時の処理
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.dataset.correct === 'true';
+
+            if (isCorrect) {
+                roundScore++;
+                totalScore++;
+                resultFeedbackEl.textContent = "正解！";
+                resultFeedbackEl.className = 'text-xl font-bold mb-2 text-green-500';
+                correctSound.triggerAttackRelease("C5", "8n");
+            } else {
+                selectedBtn.classList.add('incorrect');
+                resultFeedbackEl.textContent = "不正解...";
+                resultFeedbackEl.className = 'text-xl font-bold mb-2 text-red-500';
+                incorrectSound.triggerAttackRelease("A2", "4n");
+            }
+
+            Array.from(optionsContainer.children).forEach(button => {
+                if (button.dataset.correct === 'true') {
+                    button.classList.add('correct');
+                }
+                button.disabled = true;
+            });
+
+            explanationTextEl.innerText = shuffledQuizData[questionPointer].explanation;
+            resultArea.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+        }
+
+        // 「次へ」ボタンの処理
+        function handleNextButton() {
+            roundQuestionCount++;
+            questionPointer++;
+
+            if (roundQuestionCount < ROUND_SIZE && questionPointer < shuffledQuizData.length) {
+                showQuestion();
+            } else {
+                showRoundCompleteScreen();
+            }
+        }
+
+        // ラウンド終了画面を表示
+        function showRoundCompleteScreen() {
+            quizContainer.classList.add('hidden');
+            roundCompleteContainer.classList.remove('hidden');
+            
+            roundScoreTextEl.innerText = `このラウンドの成績: ${ROUND_SIZE}問中 ${roundScore}問正解`;
+
+            const remaining = shuffledQuizData.length - questionPointer;
+            if (remaining > 0) {
+                remainingQuestionsTextEl.innerText = `残り問題数: ${remaining}問`;
+                continueBtn.classList.remove('hidden');
+            } else {
+                remainingQuestionsTextEl.innerText = "全ての問題が終了しました！";
+                continueBtn.classList.add('hidden');
+            }
+        }
+
+        // 最終結果画面を表示
+        function showFinalResult() {
+            roundCompleteContainer.classList.add('hidden');
+            finalResultContainer.classList.remove('hidden');
+            
+            const totalQuestionsAnswered = questionPointer;
+            totalScoreTextEl.innerText = `総合成績: ${totalQuestionsAnswered}問中 ${totalScore}問正解`;
+        }
+
+        // イベントリスナー
+        startBtn.addEventListener('click', async () => {
+            await Tone.start();
+            console.log('Audio context started');
+            startQuiz();
+        });
+        nextBtn.addEventListener('click', handleNextButton);
+        continueBtn.addEventListener('click', startNewRound);
+        quitBtn.addEventListener('click', showFinalResult);
+        restartBtn.addEventListener('click', initQuiz);
+        
+        endQuizBtn.addEventListener('click', () => {
+            finalResultContainer.innerHTML = `
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">ありがとうございました！</h2>
+                <p class="text-gray-600">またのご利用をお待ちしております。</p>
+            `;
+        });
+
+        // 初期化
+        initQuiz();
+    </script>
+</body>
+</html>
